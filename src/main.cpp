@@ -26,7 +26,7 @@ void setup()
     println("Robot Holonome Firmware");
 
     Hardware::Initialisation(false);
-    Power::EnablePower();
+    Power::SetPower(true);
 
     Match::SetNumPami(10);
     /*
@@ -76,36 +76,24 @@ void setup()
 
     // Init trajectory
     Trajectory::Initialisation(&linear, &angular, &robot);
-
-    // Init Path Planning
-    Mapping::Initialize_Map(IHM::team);
     Obstacle::Initialize_Obstacle();
-    Mapping::Initialize_Passability_Graph();
+
+    // Init Map at start, will be re-updated if team color change
+    Mapping::Initialize_Map(IHM::team);
 
     // Start Point
     Point start = Mapping::Get_Vertex_Point(1);
     println("Start Point: x=%d y=%d", start.x, start.y);
-    // Initial pose
-    OTOS::SetPose(start.x, start.y, radians(180));
-    robot.SetPose(start.x, start.y, radians(180));
-    Screen::SetPose(robot.GetPose());
-    Trajectory::Reset();
-    
-    Mapping::Update_Start_Vertex((int16_t)robot.x, (int16_t)robot.y);
-    Mapping::Update_Passability_Graph();
-
-    // Load actions from JSON file
-    Strategy::Initialisation();
-    Strategy::Print();
 
     // Create a timer => for motion
     timerMotion = TimerThread(timerMotionCallback,
                               "Timer Motion",
                               (1000 * Motion::dt_motion) / portTICK_PERIOD_MS);
-    // we will start it after match begin
-    //timerMotion.Start();
+    timerMotion.Start();
 
-    // Put at least the 1 Tick delay, this is needed so the watchdog doesn't trigger
+    // Initialise otos and robot position
+    InitRobotOTOS(start, radians(180));
+
     TaskThread(TaskTeleplot, "TaskTeleplot", 10000, 5, 0);
     // TaskThread(TaskUpdate, "TaskUpdate", 10000, 15, 0);
     TaskThread(TaskHandleCommand, "TaskHandleCommand", 20000, 5, 0);
@@ -129,7 +117,7 @@ void timerMotionCallback(TimerHandle_t xTimer)
 {
     if (timerMotion.IsEnable())
     {
-        timerMotion.Running(true);
+        timerMotion.SetRunning(true);
         // Odometry is updated from Hardware task callback to avoid I2C conflicts.
         if (simulation)
         {
@@ -206,7 +194,7 @@ void timerMotionCallback(TimerHandle_t xTimer)
         // Motor update => in local robot reference
         motor.Update(linear.velocity_command, linear.direction, angular.velocity_command);
     }
-    timerMotion.Running(false);
+    timerMotion.SetRunning(false);
 }
 
 void TaskTeleplot(void *pvParameters)
@@ -246,7 +234,7 @@ void TaskTeleplot(void *pvParameters)
             }
             if (mapTimeOut.IsTimeOut())
             {
-                Obstacle::PrintObstacleList();
+                // Obstacle::PrintObstacleList();
                 // println(">OnHold:", Trajectory::IsOnHold());
                 // ServoAX12::TeleplotPosition();
                 // Obstacle::PrintAdversaryList();
@@ -447,19 +435,25 @@ void TaskHandleCommand(void *pvParameters)
 
 void InitRobotOTOS(Point pInit, float angle)
 {
-
-                timerMotion.WaitForDisable();
-                // Initial pose
-                OTOS::SetPose(pInit.x, pInit.y, angle);
-                robot.SetPose(pInit.x, pInit.y, angle);
-                Screen::SetPose(robot.GetPose());
-                // Reset odometry
-                Trajectory::Reset();
-                //  Enable Motor & Servo Power
-                Power::EnablePower();
-                delay(100);
-                timerMotion.Enable();
-                timerMotion.Start();
+    timerMotion.WaitForDisable();
+    bool power = Power::isPowerON();
+    if(power)
+    {
+        Power::SetPower(false);
+    }
+    delay(50);
+    // Initial pose
+    OTOS::SetPose(pInit.x, pInit.y, angle);
+    robot.SetPose(pInit.x, pInit.y, angle);
+    Screen::SetPose(robot.GetPose());
+    // Reset odometry
+    Trajectory::Reset();
+    if(power)
+    {
+        Power::SetPower(true);
+    }
+    delay(50);
+    timerMotion.Start();
 }
 
 void TaskMatch(void *pvParameters)
@@ -474,15 +468,15 @@ void TaskMatch(void *pvParameters)
             // Attente insertion de la tirette de démarrage
             if (Match::matchState == Match::State::MATCH_BOOT)
             {
-                Power::EnablePower();
+                Power::SetPower(true);
                 RepliHaut();
             }
 
             // En attente de retrait de la tirette pour démarrer le match
             if (Match::matchState == Match::State::MATCH_WAIT)
             {
-                // Disable Motor & Servo Power
-                Power::DisablePower();
+                // Disable Motor & Servo Power while waiting for start
+                Power::SetPower(false);
                 
                 Mapping::Initialize_Map(IHM::team);
             }
@@ -491,9 +485,12 @@ void TaskMatch(void *pvParameters)
             if (Match::matchState == Match::State::MATCH_RUN)
             {
                 InitRobotOTOS(Mapping::Get_Vertex_Point(1), radians(180));
+                Power::SetPower(true);
 
+                if(IHM::switchMode == 1)
+                {
+                    //Action for Match Mode
                 Point p;
-                
 
                 // --------  1ere prise --------
                 // prise vertex 2
@@ -695,9 +692,15 @@ void TaskMatch(void *pvParameters)
                 //rentrer encore plus dans la zone
                 p = Mapping::Get_Vertex_Point(1);
                 Trajectory::GoToPose(p.x, p.y+50, radians(0), linear.speed_max, 0);
+                }
+                else
+                {
+                    // Actions for Test mode
+                }
 
                 // Fin des actions
                 Match::matchState = Match::State::MATCH_STOP;
+                Match::printMatch();
             }
 
             // Arrêt du robot
@@ -710,13 +713,10 @@ void TaskMatch(void *pvParameters)
             if (Match::matchState == Match::State::MATCH_END)
             {
                 // Disable Motor & Servo Power
-                Power::DisablePower();
+                Power::SetPower(false);
                 // Disable Motion timer
-                timerMotion.WaitForDisable();
-                motor.Update(0, 0, 0);
-                // Wait for reset
-                //if (IHM::switchMode == 0 && IHM::tirettePresent == 0)
-                //    Match::matchState = Match::State::MATCH_BOOT;
+                //timerMotion.WaitForDisable();
+                //motor.Update(0, 0, 0);
             }
         }
         catch (const std::exception &e)

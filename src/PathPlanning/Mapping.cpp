@@ -76,6 +76,7 @@ namespace Mapping
             vertex[8].point = Point(1700, 250);
             vertex[9].point = Point(2300, 350);
         }
+        Initialize_Passability_Graph();
     }
 
     /****************************************************************************************
@@ -425,6 +426,7 @@ namespace Mapping
             vertex[i].adjacency_static = 0;
         }
 
+        // we don't do the vertex 0 as it is the robot
         for (i = 1; i < Max_Vertex; i++)
         {
             for (j = (i + 1); j < Max_Vertex;

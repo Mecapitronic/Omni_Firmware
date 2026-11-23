@@ -193,6 +193,7 @@ namespace Trajectory
 
     void GoToPose(float x, float y, float h)
     {
+        println("GoToPose x= %0.2f, y= %0.2f, h= %0.2f", x, y, degrees(h));
         // Update target position
         target.x = x;
         target.y = y;

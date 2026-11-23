@@ -217,7 +217,6 @@ namespace OTOS
             position.x = x;
             position.y = y;
             position.h = h;
-            println("OTOS SetPose to x= %0.2f, y= %0.2f, h= %0.2f", x, y, degrees(h));
             setPose = false;
         }
         else
