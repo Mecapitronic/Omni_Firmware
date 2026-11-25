@@ -13,7 +13,7 @@ namespace Lidar
 
     void Initialisation(Robot *_robot)
     {
-        println("Init Lidar");
+        println("Initialisation Lidar");
         robot = _robot;
         SERIAL_LIDAR.setPins(RX_LIDAR, TX_LIDAR);
         SERIAL_LIDAR.setRxBufferSize(1024);

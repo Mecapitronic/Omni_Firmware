@@ -94,6 +94,9 @@ void setup()
     // Initialise otos and robot position
     InitRobotOTOS(start, radians(180));
 
+    // Load actions from JSON file
+    Strategy::Initialisation();
+
     TaskThread(TaskTeleplot, "TaskTeleplot", 10000, 5, 0);
     // TaskThread(TaskUpdate, "TaskUpdate", 10000, 15, 0);
     TaskThread(TaskHandleCommand, "TaskHandleCommand", 20000, 5, 0);
@@ -696,6 +699,12 @@ void TaskMatch(void *pvParameters)
                 else
                 {
                     // Actions for Test mode
+                    int actionID = Strategy::GetNextAvailableActionID();
+                    while(actionID != -1)
+                    {
+                        Strategy::ExecuteAction(actionID);
+                        actionID = Strategy::GetNextAvailableActionID();
+                    }
                 }
 
                 // Fin des actions

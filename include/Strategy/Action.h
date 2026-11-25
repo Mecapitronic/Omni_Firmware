@@ -3,143 +3,172 @@
 
 #include "ESP32_Helper.h"
 #include "Structure.h"
-#include <cmath>
+#include <unordered_map>
 #include <vector>
 
-struct Action : public IJsonSerializable
+namespace Strategy
 {
-    uint16_t ID = 0;
-    t_vertexID vertexID = 0;
-    int8_t mission = 0;
-    bool possible = false;
-    bool done = false;
-    uint8_t iteration = 0;
-    Point point;
-    String function = "";
-
-    uint16_t Version() const override { return 1; }
-
-    bool FromJson(const JsonDocument &document) override
+    enum class Operation
     {
-        return FromJson(document.as<JsonObjectConst>());
-    }
+        Nothing,
+        PrePrise,
+        Prise,
+        PreDepose,
+        Depose
+    };
 
-    bool FromJson(JsonObjectConst object)
+    const std::unordered_map<Operation, String, ESP32_Helper::EnumTypeHash<Operation>> operations = {
+        {Operation::Nothing, ""},
+        {Operation::PrePrise, "PrePrise"},
+        {Operation::Prise, "Prise"},
+        {Operation::PreDepose, "PreDepose"},
+        {Operation::Depose, "Depose"}};
+    
+    Operation GetActionFileFromString(const String &str);
+
+    struct Action : public IJsonSerializable
     {
-        if (!object["ID"].is<uint16_t>() ||
-            !object["vertexID"].is<String>() ||
-            !object["mission"].is<int8_t>() ||
-            !object["possible"].is<bool>() ||
-            !object["done"].is<bool>() ||
-            !object["iteration"].is<uint8_t>() ||
-            !object["point"].is<JsonObjectConst>() ||
-            !object["point"]["x"].is<double>() ||
-            !object["point"]["y"].is<double>() ||
-            !object["function"].is<String>())
+        uint16_t ID = 0;
+        t_vertexID vertexID = 0;
+        float orientation = 0.0f;
+        bool available = false;
+        bool done = false;
+        uint8_t iteration = 0;
+        Operation pre = Operation::Nothing;
+        Operation post = Operation::Nothing;
+
+        bool FromJson(const JsonDocument &document) override
         {
-            Printer::println("Invalid action JSON: expected ID, vertexID, mission, possible, done, iteration, point {x, y}, function");
-            return false;
+            return FromJson(document.as<JsonObjectConst>());
         }
 
-        const String vertexText = object["vertexID"].as<String>();
-        uint16_t vertexValue = 0;
-        if (vertexText.isEmpty())
-            return false;
-        for (size_t index = 0; index < vertexText.length(); ++index)
+        bool FromJson(JsonObjectConst object)
         {
-            const char digit = vertexText[index];
-            if (digit < '0' || digit > '9')
+            if (!object["ID"].is<uint16_t>())
+            {
+                Printer::printError("Invalid action JSON: expected ID as uint16_t");
                 return false;
-            vertexValue = vertexValue * 10 + (digit - '0');
-            if (vertexValue > UINT8_MAX)
+            }
+            if (!object["vertexID"].is<uint8_t>())
+            {
+                Printer::printError("Invalid action JSON: expected vertexID as uint8_t");
                 return false;
-        }
-
-        const double pointX = object["point"]["x"].as<double>();
-        const double pointY = object["point"]["y"].as<double>();
-        if (!std::isfinite(pointX) || !std::isfinite(pointY) ||
-            pointX < INT16_MIN || pointX > INT16_MAX ||
-            pointY < INT16_MIN || pointY > INT16_MAX ||
-            std::trunc(pointX) != pointX || std::trunc(pointY) != pointY)
-        {
-            Printer::println("Invalid point: x and y must be integral int16_t coordinates");
-            return false;
-        }
-
-        ID = object["ID"].as<uint16_t>();
-        vertexID = static_cast<t_vertexID>(vertexValue);
-        mission = object["mission"].as<int8_t>();
-        possible = object["possible"].as<bool>();
-        done = object["done"].as<bool>();
-        iteration = object["iteration"].as<uint8_t>();
-        point = Point(static_cast<int16_t>(pointX), static_cast<int16_t>(pointY));
-        function = object["function"].as<String>();
-
-        return true;
-    }
-
-    void ToJson(JsonDocument &document) const override
-    {
-        ToJson(document.to<JsonObject>());
-    }
-
-    void ToJson(JsonObject object) const
-    {
-        object["ID"] = ID;
-        object["vertexID"] = String(vertexID);
-        object["mission"] = mission;
-        object["possible"] = possible;
-        object["done"] = done;
-        object["iteration"] = iteration;
-        object["point"]["x"] = point.x;
-        object["point"]["y"] = point.y;
-        object["function"] = function;
-    }
-
-    void Print() const
-    {
-        Printer::println("ID = %u, vertexID = %u, mission = %d, possible = %s, done = %s, iteration = %u, point = (%d, %d), function = %s",
-                         static_cast<unsigned>(ID), static_cast<unsigned>(vertexID), static_cast<int>(mission),
-                         possible ? "true" : "false", done ? "true" : "false", static_cast<unsigned>(iteration),
-                         static_cast<int>(point.x), static_cast<int>(point.y), function.c_str());
-    }
-};
-
-struct Actions : public IJsonSerializable
-{
-    String date;
-    std::vector<Action> actions;
-
-    uint16_t Version() const override { return 1; }
-
-    bool FromJson(const JsonDocument &document) override
-    {
-        if (!document["version"].is<uint16_t>() || document["version"].as<uint16_t>() != Version() ||
-            !document["date"].is<String>() || !document["actions"].is<JsonArrayConst>())
-            return false;
-
-        std::vector<Action> loadedActions;
-        for (JsonObjectConst object : document["actions"].as<JsonArrayConst>())
-        {
-            Action action;
-            if (!action.FromJson(object))
+            }
+            if (!object["available"].is<bool>())
+            {
+                Printer::printError("Invalid action JSON: expected available as bool");
                 return false;
-            loadedActions.push_back(action);
+            }
+            if (!object["done"].is<bool>())
+            {
+                Printer::printError("Invalid action JSON: expected done as bool");
+                return false;
+            }
+            if (!object["iteration"].is<uint8_t>())
+            {
+                Printer::printError("Invalid action JSON: expected iteration as uint8_t");
+                return false;
+            }
+            if (!object["pre"].is<String>())
+            {
+                Printer::printError("Invalid action JSON: expected pre as String");
+                return false;
+            }
+            if (!object["post"].is<String>())
+            {
+                Printer::printError("Invalid action JSON: expected post as String");
+                return false;
+            }
+            
+
+            ID = object["ID"].as<uint16_t>();
+            vertexID = static_cast<t_vertexID>(object["vertexID"].as<uint8_t>());
+            available = object["available"].as<bool>();
+            done = object["done"].as<bool>();
+            iteration = object["iteration"].as<uint8_t>();
+            pre = GetActionFileFromString(object["pre"].as<String>());
+            post = GetActionFileFromString(object["post"].as<String>());
+
+            return true;
         }
-        date = document["date"].as<String>();
-        actions.swap(loadedActions);
-        return true;
-    }
 
-    void ToJson(JsonDocument &document) const override
+        void ToJson(JsonDocument &document) const override
+        {
+            ToJson(document.to<JsonObject>());
+        }
+
+        void ToJson(JsonObject object) const
+        {
+            object["ID"] = ID;
+            object["vertexID"] = (uint8_t)vertexID;
+            object["available"] = available;
+            object["done"] = done;
+            object["iteration"] = iteration;
+            object["pre"] = operations.at(pre);
+            object["post"] = operations.at(post);
+        }
+
+        void Print() const
+        {
+            Printer::println(
+                "Action ID = %u, vertexID = %u, available = %s, done = %s, iteration = "
+                "%u, pre = %s, post = %s",
+                static_cast<unsigned>(ID),
+                static_cast<unsigned>(vertexID),
+                available ? "true" : "false",
+                done ? "true" : "false",
+                static_cast<unsigned>(iteration),
+                operations.at(pre).c_str(),
+                operations.at(post).c_str());
+        }
+    };
+
+    struct ActionList : public IJsonSerializable
     {
-        document.to<JsonObject>();
-        document["version"] = Version();
-        document["date"] = date;
-        JsonArray array = document["actions"].to<JsonArray>();
-        for (const Action &action : actions)
-            action.ToJson(array.add<JsonObject>());
-    }
-};
+        String date;
+        std::vector<Action> actions;
 
+        bool FromJson(const JsonDocument &document) override
+        {
+            if (!document["date"].is<String>())
+            {
+                Printer::printError("Invalid action list JSON: expected date as String");
+                return false;
+            }
+            if (!document["actions"].is<JsonArrayConst>())
+            {
+                Printer::printError("Invalid action list JSON: expected actions as Array");
+                return false;
+            }
+
+            std::vector<Action> loadedActions;
+            for (JsonObjectConst object : document["actions"].as<JsonArrayConst>())
+            {
+                Action action;
+                if (!action.FromJson(object))
+                    continue; // Skip invalid action
+                loadedActions.push_back(action);
+            }
+            date = document["date"].as<String>();
+            actions.swap(loadedActions);
+            return true;
+        }
+
+        void ToJson(JsonDocument &document) const override
+        {
+            document.to<JsonObject>();
+            document["date"] = date;
+            JsonArray array = document["actions"].to<JsonArray>();
+            for (const Action &action : actions)
+                action.ToJson(array.add<JsonObject>());
+        }
+    
+        void Print() const
+        {
+            Printer::println("Action List Date: %s", date.c_str());
+            for (const Action &action : actions)
+                action.Print();
+        }
+    };
+}
 #endif

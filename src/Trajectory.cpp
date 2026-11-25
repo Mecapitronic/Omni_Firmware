@@ -345,4 +345,9 @@ namespace Trajectory
         // }
         return true;
     }
+
+    bool HasTimedOut()
+    {
+        return timeOutTraj.IsTimeOut();
+    }
 } // namespace Trajectory

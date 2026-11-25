@@ -41,7 +41,6 @@ using namespace Printer;
 
 #endif
 
-
 // distance between center of robot and center of wheel in mm => equal to mm/radian
 #define CENTER_WHEEL_DISTANCE 115.0
 #define MM_PER_RAD CENTER_WHEEL_DISTANCE

@@ -169,5 +169,6 @@ namespace Trajectory
     void Navigate_To_Vertex(t_vertexID id, float speed_limit, float speed_final);
 
     bool WaitRobotArrived();
+    bool HasTimedOut();
 } // namespace Trajectory
 #endif
