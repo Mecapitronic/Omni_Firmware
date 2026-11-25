@@ -101,23 +101,40 @@ namespace Strategy
 
     boolean ExecuteAction(uint8_t ID)
     {
-        println("Executing Action ID: %d", ID);
-        if (actionList.actions[ID].done)
+        Action *currentAction = nullptr;
+        for (Action &action : actionList.actions)
+        {
+            if(action.ID == ID)
+            {
+                currentAction = &action;
+                break;
+            }
+        }
+        if (currentAction == nullptr)
+        {
+            println("Action ID %d not found in action list.", ID);
+            return false;
+        }
+
+        Action &action = *currentAction;
+
+        println("Executing Action ID %d : %s", action.ID, action.desc.c_str());
+        if (action.done)
         {
             println("Action %d already done, skipping execution.", ID);
             return false;
         }
-        if(!actionList.actions[ID].available)
+        if(!action.available)
         {
             println("Action %d is not available, skipping execution.", ID);
             return false;
         }
 
         // Pre action operations
-        if(!operationCommands[actionList.actions[ID].pre].empty())
+        if(!operationCommands[action.pre].empty())
         {
             println("Executing Pre-Action Operations for Action ID: %d", ID);
-            for (const auto& cmd : operationCommands[actionList.actions[ID].pre])
+            for (const auto& cmd : operationCommands[action.pre])
             {
                 ESP32_Helper::HandleCommand(cmd);
             }
@@ -128,28 +145,28 @@ namespace Strategy
         }
 
         // Move to the vertex, there already is a timeout of 10 sec for each move function
-        println("Navigating to Vertex ID: %d", actionList.actions[ID].vertexID);
-        Trajectory::GoToVertex(actionList.actions[ID].vertexID,0,0);
+        println("Going to Vertex ID: %d", action.vertexID);
+        Trajectory::GoToVertex(action.vertexID);
         if(Trajectory::HasTimedOut())
         {
-            println("Action %d: Navigation to vertex %d timed out.", ID, actionList.actions[ID].vertexID);
-            actionList.actions[ID].iteration++;
+            println("Action %d: Going to vertex %d timed out.", action.ID, action.vertexID);
+            action.iteration++;
             return false;
         }
-        println("Orienting to angle: %0.2f", actionList.actions[ID].orientation);
-        Trajectory::RotateToOrientation(actionList.actions[ID].orientation,0,0);
+        println("Orienting to angle: %0.2f", action.orientation);
+        Trajectory::RotateToOrientation(action.orientation);
         if(Trajectory::HasTimedOut())
         {
-            println("Action %d: Orientation to angle %0.2f timed out.", ID, actionList.actions[ID].orientation);
-            actionList.actions[ID].iteration++;
+            println("Action %d: Orientation to angle %0.2f timed out.", action.ID, action.orientation);
+            action.iteration++;
             return false;
         }
 
         // Post action operations
-        if(!operationCommands[actionList.actions[ID].post].empty())
+        if(!operationCommands[action.post].empty())
         {
             println("Executing Post-Action Operations for Action ID: %d", ID);
-            for (const auto& cmd : operationCommands[actionList.actions[ID].post])
+            for (const auto& cmd : operationCommands[action.post])
             {
                 ESP32_Helper::HandleCommand(cmd);
             }
@@ -159,19 +176,34 @@ namespace Strategy
             println("No Post-Action Operations for Action ID: %d", ID);
         }
 
-        actionList.actions[ID].done = true;
-        actionList.actions[ID].available = false;
+        // Allow/Deny actions
+        for (Action &relatedAction : actionList.actions)
+        {
+            if(relatedAction.ID == action.allow)
+            {
+                relatedAction.available = true;
+                println("Action ID: %d is now available.", relatedAction.ID);
+            }    
+            if(relatedAction.ID == action.deny)
+            {
+                relatedAction.available = false;
+                println("Action ID: %d is now unavailable.", relatedAction.ID);
+            }
+        }
+
+        action.done = true;
+        action.available = false;
         println("Action ID: %d executed successfully.", ID);
         return true;
     }
 
     int16_t GetNextAvailableActionID()
     {
-        for (size_t i = 0; i < actionList.actions.size(); i++)
+        for (Action &action : actionList.actions)
         {
-            if (actionList.actions[i].available && !actionList.actions[i].done)
+            if (action.available && !action.done)
             {
-                return i;
+                return action.ID;
             }
         }
         return -1; // No available action found

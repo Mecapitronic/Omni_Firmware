@@ -29,6 +29,7 @@ namespace Strategy
     struct Action : public IJsonSerializable
     {
         uint16_t ID = 0;
+        String desc;
         t_vertexID vertexID = 0;
         float orientation = 0.0f;
         bool available = false;
@@ -36,6 +37,8 @@ namespace Strategy
         uint8_t iteration = 0;
         Operation pre = Operation::Nothing;
         Operation post = Operation::Nothing;
+        uint8_t allow = 0;
+        uint8_t deny = 0;
 
         bool FromJson(const JsonDocument &document) override
         {
@@ -47,6 +50,11 @@ namespace Strategy
             if (!object["ID"].is<uint16_t>())
             {
                 Printer::printError("Invalid action JSON: expected ID as uint16_t");
+                return false;
+            }
+            if (!object["desc"].is<String>())
+            {
+                Printer::printError("Invalid action JSON: expected desc as String");
                 return false;
             }
             if (!object["vertexID"].is<uint8_t>())
@@ -79,15 +87,27 @@ namespace Strategy
                 Printer::printError("Invalid action JSON: expected post as String");
                 return false;
             }
-            
+            if (!object["allow"].is<uint8_t>())
+            {
+                Printer::printError("Invalid action JSON: expected allow as uint8_t");
+                return false;
+            }
+            if (!object["deny"].is<uint8_t>())
+            {
+                Printer::printError("Invalid action JSON: expected deny as uint8_t");
+                return false;
+            }
 
             ID = object["ID"].as<uint16_t>();
+            desc = object["desc"].as<String>();
             vertexID = static_cast<t_vertexID>(object["vertexID"].as<uint8_t>());
             available = object["available"].as<bool>();
             done = object["done"].as<bool>();
             iteration = object["iteration"].as<uint8_t>();
             pre = GetActionFileFromString(object["pre"].as<String>());
             post = GetActionFileFromString(object["post"].as<String>());
+            allow = object["allow"].as<uint8_t>();
+            deny = object["deny"].as<uint8_t>();
 
             return true;
         }
@@ -100,26 +120,32 @@ namespace Strategy
         void ToJson(JsonObject object) const
         {
             object["ID"] = ID;
+            object["desc"] = desc;
             object["vertexID"] = (uint8_t)vertexID;
             object["available"] = available;
             object["done"] = done;
             object["iteration"] = iteration;
             object["pre"] = operations.at(pre);
             object["post"] = operations.at(post);
+            object["allow"] = allow;
+            object["deny"] = deny;
         }
 
         void Print() const
         {
             Printer::println(
-                "Action ID = %u, vertexID = %u, available = %s, done = %s, iteration = "
-                "%u, pre = %s, post = %s",
+                "Action ID = %u, desc = %s, vertexID = %u, available = %s, done = %s, iteration = "
+                "%u, pre = %s, post = %s, allow = %u, deny = %u",
                 static_cast<unsigned>(ID),
+                desc.c_str(),
                 static_cast<unsigned>(vertexID),
                 available ? "true" : "false",
                 done ? "true" : "false",
                 static_cast<unsigned>(iteration),
                 operations.at(pre).c_str(),
-                operations.at(post).c_str());
+                operations.at(post).c_str(),
+                static_cast<unsigned>(allow),
+                static_cast<unsigned>(deny));
         }
     };
 

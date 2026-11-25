@@ -3,21 +3,39 @@
     "actions": [
         {
             "ID": 1,
+            "desc": "Prise du 1er element",
             "vertexID": 2,
             "available": true,
             "done": false,
             "iteration": 1,
             "pre": "PrePrise",
-            "post": ""
+            "post": "",
+            "allow": 2,
+            "deny": 3
         },
         {
             "ID": 2,
-            "vertexID": 3,
+            "desc": "Dépose du 1er element",
+            "vertexID": 5,
             "available": false,
             "done": false,
             "iteration": 1,
             "pre": "",
-            "post": "Depose"
+            "post": "Depose",
+            "allow": 3,
+            "deny": 0
+        },
+        {
+            "ID": 3,
+            "desc": "Prise du 2eme element",
+            "vertexID": 6,
+            "available": false,
+            "done": false,
+            "iteration": 1,
+            "pre": "PrePrise",
+            "post": "",
+            "allow": 2,
+            "deny": 1
         }
     ]
 }
