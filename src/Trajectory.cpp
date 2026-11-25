@@ -191,8 +191,14 @@ namespace Trajectory
         angular->Stop();
     }
 
-    void GoToPose(float x, float y, float h)
+    void GoToPose(float x, float y, float h, float speed_limit, float speed_final)
     {
+        // Update linear speeds
+        if(speed_limit != -1)
+            linear->speed_limit = speed_limit;
+        if(speed_final != -1)
+            linear->speed_final = speed_final;
+
         println("GoToPose x= %0.2f, y= %0.2f, h= %0.2f", x, y, degrees(h));
         // Update target position
         target.x = x;
@@ -203,11 +209,7 @@ namespace Trajectory
 
     void TranslateToPosition(float x, float y, float speed_limit, float speed_final)
     {
-        // Update linear speeds
-        linear->speed_limit = speed_limit;
-        linear->speed_final = speed_final;
-
-        GoToPose(x, y, robot->h);
+        GoToPose(x, y, robot->h, speed_limit, speed_final);
     }
 
     void TranslateToPoint(PointF point, float speed_limit, float speed_final)
@@ -217,11 +219,7 @@ namespace Trajectory
 
     void RotateToOrientation(float h_rad, float speed_limit, float speed_final)
     {
-        // Update linear speeds
-        angular->speed_limit = speed_limit;
-        angular->speed_final = speed_final;
-
-        GoToPose(robot->x, robot->y, h_rad);
+        GoToPose(robot->x, robot->y, h_rad, speed_limit, speed_final);
     }
 
     void RotateTowardsPosition(float x, float y, float speed_limit, float speed_final)
@@ -234,34 +232,18 @@ namespace Trajectory
     {
         RotateTowardsPosition(point.x, point.y, speed_limit, speed_final);
     }
-
-    void GoToPose(float x, float y, float h, float speed_limit, float speed_final)
-    {
-        // Update linear speeds
-        linear->speed_limit = speed_limit;
-        linear->speed_final = speed_final;
-
-        GoToPose(x, y, h);
-    }
     
-    void GoToPoseTimeout(float x, float y, float h, float speed_limit, float speed_final, uint32_t timeout_ms)
+    void GoToPoseTimeout(float x, float y, float h, float speed_limit, float speed_final, int32_t timeout_ms)
     {
-        // Update linear speeds
-        linear->speed_limit = speed_limit;
-        linear->speed_final = speed_final;
-
         timeOutTraj.Start(timeout_ms);
-        GoToPose(x, y, h);
+        GoToPose(x, y, h, speed_limit, speed_final);
     }
 
     void GoToVertex(t_vertexID id, float speed_limit, float speed_final)
     {
-        linear->speed_limit = speed_limit;
-        linear->speed_final = speed_final;
-
         Point p = Mapping::Get_Vertex_Point(id);
         if(Mapping::Is_In_Map(p))
-            GoToPose(p.x, p.y, robot->h);
+            GoToPose(p.x, p.y, robot->h, speed_limit, speed_final);
     }
 
     void FallBackIfWeAreWithinObstacleLimits()

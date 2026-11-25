@@ -94,7 +94,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void TranslateToPosition(float x, float y, float speed_limit, float speed_final);
+    void TranslateToPosition(float x, float y, float speed_limit = -1, float speed_final = -1);
     
     /**
      * @brief Pure translation to point, with limit and final speed
@@ -103,7 +103,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void TranslateToPoint(PointF point, float speed_limit, float speed_final);
+    void TranslateToPoint(PointF point, float speed_limit = -1, float speed_final = -1);
 
     /**
      * @brief Pure rotation to orientation h (in global field reference), with limit and
@@ -115,7 +115,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void RotateToOrientation(float h_rad, float speed_limit, float speed_final);
+    void RotateToOrientation(float h_rad, float speed_limit = -1, float speed_final = -1);
 
     /**
      * @brief Pure rotation in direction of a position x and y, with limit and final speed
@@ -125,7 +125,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void RotateTowardsPosition(float x, float y, float speed_limit, float speed_final);
+    void RotateTowardsPosition(float x, float y, float speed_limit = -1, float speed_final = -1);
 
     /**
      * @brief Pure rotation in direction of a point, with limit and final speed
@@ -134,7 +134,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void RotateTowardsPoint(PointF point, float speed_limit, float speed_final);
+    void RotateTowardsPoint(PointF point, float speed_limit = -1, float speed_final = -1);
 
     /**
      * @brief Go to pose x, y and h, with limit and final speed
@@ -145,7 +145,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void GoToPose(float x, float y, float h, float speed_limit, float speed_final);
+    void GoToPose(float x, float y, float h, float speed_limit = -1, float speed_final = -1);
     /**
      * @brief Go to given vertex id with speed limit and final speed
      *
@@ -154,9 +154,9 @@ namespace Trajectory
      * @param speed_final
      */
     
-    void GoToPoseTimeout(float x, float y, float h, float speed_limit, float speed_final, uint32_t timeout_ms);
+    void GoToPoseTimeout(float x, float y, float h, float speed_limit = -1, float speed_final = -1, int32_t timeout_ms = -1);
     
-    void GoToVertex(t_vertexID id, float speed_limit, float speed_final);
+    void GoToVertex(t_vertexID id, float speed_limit = -1, float speed_final = -1);
 
     /**
      * @brief Go to vertex id with speed limit and final speed using a Path planning
@@ -166,7 +166,7 @@ namespace Trajectory
      * @param speed_limit
      * @param speed_final
      */
-    void Navigate_To_Vertex(t_vertexID id, float speed_limit, float speed_final);
+    void Navigate_To_Vertex(t_vertexID id, float speed_limit = -1, float speed_final = -1);
 
     bool WaitRobotArrived();
     bool HasTimedOut();
