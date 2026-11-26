@@ -192,15 +192,22 @@ namespace Strategy
         // Allow/Deny actions
         for (Action &relatedAction : actionList.actions)
         {
-            if(relatedAction.ID == action.allow)
+            for (uint8_t allowedID : action.allow)
             {
-                relatedAction.available = true;
-                println("Action ID: %d is now available.", relatedAction.ID);
-            }    
-            if(relatedAction.ID == action.deny)
+                if (relatedAction.ID == allowedID)
+                {
+                    relatedAction.available = true;
+                    println("Action ID: %d is now available.", relatedAction.ID);
+                }
+            }
+
+            for (uint8_t deniedID : action.deny)
             {
-                relatedAction.available = false;
-                println("Action ID: %d is now unavailable.", relatedAction.ID);
+                if (relatedAction.ID == deniedID)
+                {
+                    relatedAction.available = false;
+                    println("Action ID: %d is now unavailable.", relatedAction.ID);
+                }
             }
         }
 

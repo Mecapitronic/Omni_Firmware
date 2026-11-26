@@ -19,8 +19,8 @@ namespace Strategy
         uint8_t iteration = 0;
         String pre = "";
         String post = "";
-        uint8_t allow = 0;
-        uint8_t deny = 0;
+        std::vector<uint8_t> allow;
+        std::vector<uint8_t> deny;
 
         bool FromJson(const JsonDocument &document) override
         {
@@ -69,14 +69,14 @@ namespace Strategy
                 Printer::printError("Invalid action JSON: expected post as String");
                 return false;
             }
-            if (!object["allow"].is<uint8_t>())
+            if (!object["allow"].is<JsonArrayConst>())
             {
-                Printer::printError("Invalid action JSON: expected allow as uint8_t");
+                Printer::printError("Invalid action JSON: expected allow as uint8_t array");
                 return false;
             }
-            if (!object["deny"].is<uint8_t>())
+            if (!object["deny"].is<JsonArrayConst>())
             {
-                Printer::printError("Invalid action JSON: expected deny as uint8_t");
+                Printer::printError("Invalid action JSON: expected deny as uint8_t array");
                 return false;
             }
 
@@ -88,8 +88,20 @@ namespace Strategy
             iteration = object["iteration"].as<uint8_t>();
             pre = object["pre"].as<String>();
             post = object["post"].as<String>();
-            allow = object["allow"].as<uint8_t>();
-            deny = object["deny"].as<uint8_t>();
+
+            allow.clear();
+            for (JsonVariantConst id : object["allow"].as<JsonArrayConst>())
+            {
+                if (id.is<uint8_t>())
+                    allow.push_back(id.as<uint8_t>());
+            }
+
+            deny.clear();
+            for (JsonVariantConst id : object["deny"].as<JsonArrayConst>())
+            {
+                if (id.is<uint8_t>())
+                    deny.push_back(id.as<uint8_t>());
+            }
 
             return true;
         }
@@ -109,15 +121,39 @@ namespace Strategy
             object["iteration"] = iteration;
             object["pre"] = pre;
             object["post"] = post;
-            object["allow"] = allow;
-            object["deny"] = deny;
+
+            JsonArray allowArray = object["allow"].to<JsonArray>();
+            for (uint8_t id : allow)
+                allowArray.add(id);
+
+            JsonArray denyArray = object["deny"].to<JsonArray>();
+            for (uint8_t id : deny)
+                denyArray.add(id);
         }
 
         void Print() const
         {
+            String allowList = "[";
+            for (size_t i = 0; i < allow.size(); i++)
+            {
+                if (i > 0)
+                    allowList += ", ";
+                allowList += String(allow[i]);
+            }
+            allowList += "]";
+
+            String denyList = "[";
+            for (size_t i = 0; i < deny.size(); i++)
+            {
+                if (i > 0)
+                    denyList += ", ";
+                denyList += String(deny[i]);
+            }
+            denyList += "]";
+
             Printer::println(
                 "Action ID = %u, desc = %s, vertexID = %u, available = %s, done = %s, iteration = "
-                "%u, pre = %s, post = %s, allow = %u, deny = %u",
+                "%u, pre = %s, post = %s, allow = %s, deny = %s",
                 static_cast<unsigned>(ID),
                 desc.c_str(),
                 static_cast<unsigned>(vertexID),
@@ -126,8 +162,8 @@ namespace Strategy
                 static_cast<unsigned>(iteration),
                 pre.c_str(),
                 post.c_str(),
-                static_cast<unsigned>(allow),
-                static_cast<unsigned>(deny));
+                allowList.c_str(),
+                denyList.c_str());
         }
     };
 
