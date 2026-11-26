@@ -4,21 +4,25 @@ using namespace Printer;
 
 namespace Strategy
 {
+    struct StringHash
+    {
+        std::size_t operator()(const String &value) const
+        {
+            std::size_t hash = 0;
+            for (size_t i = 0; i < value.length(); i++)
+                hash = hash * 31 + static_cast<unsigned char>(value[i]);
+            return hash;
+        }
+    };
+
     ActionList actionList;
 
-    std::unordered_map<Operation, std::vector<Command>, ESP32_Helper::EnumTypeHash<Operation>> operationCommands;
+    std::unordered_map<String, std::vector<Command>, StringHash> operationCommands;
 
     void Initialisation()
     {
         println("Initialisation Strategy");
         ReadActionListFile("Actions.json");
-        for(const auto& file : operations)
-        {
-            if(file.first != Operation::Nothing)
-            {
-                operationCommands[file.first] = ReadOperationFile(file.second + ".txt");
-            }
-        }
     }
 
     void ReadActionListFile(String fileName)
@@ -35,8 +39,15 @@ namespace Strategy
         actionList.FromJson(doc);
         for (size_t i = 0; i < actionList.actions.size(); i++)
         {
+            Action &action = actionList.actions[i];
             println("Action %d:", i);
-            actionList.actions[i].Print();
+            action.Print();
+
+            if (!action.pre.isEmpty() && operationCommands.find(action.pre) == operationCommands.end())
+                operationCommands[action.pre] = ReadOperationFile(action.pre + ".txt");
+
+            if (!action.post.isEmpty() && operationCommands.find(action.post) == operationCommands.end())
+                operationCommands[action.post] = ReadOperationFile(action.post + ".txt");
         }
     }
 
@@ -131,10 +142,11 @@ namespace Strategy
         }
 
         // Pre action operations
-        if(!operationCommands[action.pre].empty())
+        auto preCommands = action.pre.isEmpty() ? operationCommands.end() : operationCommands.find(action.pre);
+        if(preCommands != operationCommands.end() && !preCommands->second.empty())
         {
             println("Executing Pre-Action Operations for Action ID: %d", ID);
-            for (const auto& cmd : operationCommands[action.pre])
+            for (const auto& cmd : preCommands->second)
             {
                 ESP32_Helper::HandleCommand(cmd);
             }
@@ -163,10 +175,11 @@ namespace Strategy
         }
 
         // Post action operations
-        if(!operationCommands[action.post].empty())
+        auto postCommands = action.post.isEmpty() ? operationCommands.end() : operationCommands.find(action.post);
+        if(postCommands != operationCommands.end() && !postCommands->second.empty())
         {
             println("Executing Post-Action Operations for Action ID: %d", ID);
-            for (const auto& cmd : operationCommands[action.post])
+            for (const auto& cmd : postCommands->second)
             {
                 ESP32_Helper::HandleCommand(cmd);
             }
@@ -223,11 +236,10 @@ namespace Strategy
         println("Strategy Operation Commands");
         for (const auto& pair : operationCommands)
         {
-            println("Operation: %s", operations.at(pair.first).c_str());
+            println("Operation: %s", pair.first.c_str());
             for (const Command& cmd : pair.second)
             {
-                Command cmdCopy = cmd; // Create a copy to avoid modifying the original
-                println("  Command: %s", cmdCopy.ToString().c_str());
+                println("  Command: %s", cmd.ToString().c_str());
             }
         }
     }

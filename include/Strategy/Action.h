@@ -8,24 +8,6 @@
 
 namespace Strategy
 {
-    enum class Operation
-    {
-        Nothing,
-        PrePrise,
-        Prise,
-        PreDepose,
-        Depose
-    };
-
-    const std::unordered_map<Operation, String, ESP32_Helper::EnumTypeHash<Operation>> operations = {
-        {Operation::Nothing, ""},
-        {Operation::PrePrise, "PrePrise"},
-        {Operation::Prise, "Prise"},
-        {Operation::PreDepose, "PreDepose"},
-        {Operation::Depose, "Depose"}};
-    
-    Operation GetActionFileFromString(const String &str);
-
     struct Action : public IJsonSerializable
     {
         uint16_t ID = 0;
@@ -35,8 +17,8 @@ namespace Strategy
         bool available = false;
         bool done = false;
         uint8_t iteration = 0;
-        Operation pre = Operation::Nothing;
-        Operation post = Operation::Nothing;
+        String pre = "";
+        String post = "";
         uint8_t allow = 0;
         uint8_t deny = 0;
 
@@ -104,8 +86,8 @@ namespace Strategy
             available = object["available"].as<bool>();
             done = object["done"].as<bool>();
             iteration = object["iteration"].as<uint8_t>();
-            pre = GetActionFileFromString(object["pre"].as<String>());
-            post = GetActionFileFromString(object["post"].as<String>());
+            pre = object["pre"].as<String>();
+            post = object["post"].as<String>();
             allow = object["allow"].as<uint8_t>();
             deny = object["deny"].as<uint8_t>();
 
@@ -125,8 +107,8 @@ namespace Strategy
             object["available"] = available;
             object["done"] = done;
             object["iteration"] = iteration;
-            object["pre"] = operations.at(pre);
-            object["post"] = operations.at(post);
+            object["pre"] = pre;
+            object["post"] = post;
             object["allow"] = allow;
             object["deny"] = deny;
         }
@@ -142,8 +124,8 @@ namespace Strategy
                 available ? "true" : "false",
                 done ? "true" : "false",
                 static_cast<unsigned>(iteration),
-                operations.at(pre).c_str(),
-                operations.at(post).c_str(),
+                pre.c_str(),
+                post.c_str(),
                 static_cast<unsigned>(allow),
                 static_cast<unsigned>(deny));
         }

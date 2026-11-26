@@ -19,15 +19,5 @@ static bool _mockspiffs_preload_actions_txt = []() {
 
 namespace Strategy
 {
-    Operation GetActionFileFromString(const String &str)
-    {
-        for (const auto &pair : operations)
-        {
-            if (pair.second == str)
-            {
-                return pair.first;
-            }
-        }
-        return Operation::Nothing; // Default value if not found
-    }
+    
 } // namespace Strategy
