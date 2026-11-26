@@ -1,4 +1,6 @@
 #include "Strategy/Strategy.h"
+#include "PathPlanning/Mapping.h"
+#include <limits>
 
 using namespace Printer;
 
@@ -227,6 +229,31 @@ namespace Strategy
             }
         }
         return -1; // No available action found
+    }
+
+    int16_t GetClosestAvailableActionID(const PoseF &robotPose)
+    {
+        int16_t closestActionID = -1;
+        float closestDistanceSquared = std::numeric_limits<float>::max();
+
+        for (const Action &action : actionList.actions)
+        {
+            if (!action.available || action.done || !Mapping::Is_Valid_Vertex(action.vertexID))
+                continue;
+
+            Point vertexPoint = Mapping::Get_Vertex_Point(action.vertexID);
+            float deltaX = vertexPoint.x - robotPose.x;
+            float deltaY = vertexPoint.y - robotPose.y;
+            float distanceSquared = deltaX * deltaX + deltaY * deltaY;
+
+            if (distanceSquared < closestDistanceSquared)
+            {
+                closestDistanceSquared = distanceSquared;
+                closestActionID = action.ID;
+            }
+        }
+
+        return closestActionID;
     }
 
     void PrintStrategy()

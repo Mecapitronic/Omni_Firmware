@@ -699,11 +699,11 @@ void TaskMatch(void *pvParameters)
                 else
                 {
                     // Actions for Test mode
-                    int actionID = Strategy::GetNextAvailableActionID();
+                    int actionID = Strategy::GetClosestAvailableActionID(robot.GetPoseF());
                     while(actionID != -1)
                     {
                         Strategy::ExecuteAction(actionID);
-                        actionID = Strategy::GetNextAvailableActionID();
+                        actionID = Strategy::GetClosestAvailableActionID(robot.GetPoseF());
                     }
                 }
 

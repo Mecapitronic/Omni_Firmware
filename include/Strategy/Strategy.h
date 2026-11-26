@@ -15,6 +15,7 @@ namespace Strategy
 
     bool ExecuteAction(uint8_t ID);
     int16_t GetNextAvailableActionID();
+    int16_t GetClosestAvailableActionID(const PoseF &robotPose);
 
     void PrintStrategy();
     void PrintOperationCommands();
