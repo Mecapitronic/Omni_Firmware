@@ -217,7 +217,7 @@ void TaskTeleplot(void *pvParameters)
             // ServoAX12::TeleplotAllPosition();
             if (robotPosTimeOut.IsTimeOut())
             {
-                teleplot("Position", robot);
+                teleplot("Position", robot.GetPoint());
                 teleplot("Orient", (int)degrees(robot.h));
                 // teleplot("Target", Trajectory::GetTarget());
                 // teleplot("TargetOrient", degrees(Trajectory::GetTarget().h));
@@ -237,9 +237,9 @@ void TaskTeleplot(void *pvParameters)
             }
             if (mapTimeOut.IsTimeOut())
             {
-                // Obstacle::PrintObstacleList();
+                Obstacle::TeleplotAllObstacle();
                 // println(">OnHold:", Trajectory::IsOnHold());
-                // ServoAX12::TeleplotPosition();
+                ServoAX12::TeleplotAllPosition();
                 // Obstacle::PrintAdversaryList();
             }
 
@@ -254,7 +254,7 @@ void TaskTeleplot(void *pvParameters)
         {
             printError(e.what());
         }
-        if (chrono.Check() && Chrono::print)
+        if (chrono.Check())
         {
             printChrono(chrono);
         }
@@ -278,7 +278,7 @@ void TaskUpdate(void *pvParameters)
         {
             printError(e.what());
         }
-        if (chrono.Check() && Chrono::print)
+        if (chrono.Check())
         {
             printChrono(chrono);
         }
@@ -341,7 +341,7 @@ void TaskHandleCommand(void *pvParameters)
                     Mapping::PrintVertexList();
                     Mapping::PrintSegmentList();
                     Mapping::PrintCircleList();
-                    Obstacle::PrintObstacleList();
+                    Obstacle::TeleplotAllObstacle();
                     println("RobotRadius: %d", ROBOT_RADIUS);
                     println("RobotMargin: %d", ROBOT_MARGIN);
                 }
@@ -398,7 +398,7 @@ void TaskHandleCommand(void *pvParameters)
                 }
                 else if (cmd.cmdEquals("ObstacleList"))
                 {
-                    Obstacle::PrintObstacleList();
+                    Obstacle::TeleplotAllObstacle();
                 }
                 else if (cmd.cmdEquals("AddObs") && cmd.size == 3)
                 {
@@ -409,14 +409,14 @@ void TaskHandleCommand(void *pvParameters)
                     p.y = cmd.data[2];
                     Obstacle::Add_Obstacle(num, p);
                     Mapping::Update_Passability_Obstacle();
-                    Obstacle::PrintObstacleList();
+                    Obstacle::TeleplotAllObstacle();
                 }
                 else if (cmd.cmdEquals("RemoveObstacle") && cmd.size == 1)
                 {
                     int num = cmd.data[0];
                     Obstacle::Add_Obstacle(num, {0, 0});
                     Mapping::Update_Passability_Obstacle();
-                    Obstacle::PrintObstacleList();
+                    Obstacle::TeleplotAllObstacle();
                 }
                 else if (cmd.cmdEquals("ColorSensor") && cmd.size == 1)
                 {
@@ -428,7 +428,7 @@ void TaskHandleCommand(void *pvParameters)
         {
             printError(e.what());
         }
-        if (chrono.Check() && Chrono::print)
+        if (chrono.Check())
         {
             printChrono(chrono);
         }
@@ -732,7 +732,7 @@ void TaskMatch(void *pvParameters)
         {
             printError(e.what());
         }
-        if (chrono.Check() && Chrono::print)
+        if (chrono.Check())
         {
             printChrono(chrono);
         }

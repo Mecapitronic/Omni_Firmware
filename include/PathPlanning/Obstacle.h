@@ -38,7 +38,7 @@ namespace Obstacle
     boolean Is_Valid_Obstacle(uint8_t obstacleID);
     boolean Is_False_Obstacle(Point obstacle_point);
     void Add_Obstacle(uint8_t id, Point p);
-    void PrintObstacleList();
+    void TeleplotAllObstacle();
     void PrintAdversaryList();
 } // namespace Obstacle
 #endif

@@ -90,30 +90,41 @@ namespace Obstacle
                 Screen::SetObstacle(id, Get_Distance_Point(&robot_point, &p)/100);
                 return;
             }
+            else
+            {
+                Printer::println("Obstacle %d is too far from robot", id);
+            }
+        }
+        else
+        {
+            Printer::println("Obstacle %d is invalid or out of map or false obstacle", id);
         }
         obstacle[id] = Circle(0, 0, 0);
         Screen::SetObstacle(id, 0);
         // adversary[id] = PolarPoint();
     }
 
-    void PrintObstacleList()
+    void TeleplotAllObstacle()
     {
-        String str = ">ObsRob:";
-        String str01 = String(obstacle[0].p.x) + ":" + String(obstacle[0].p.y);
-        String str02 = ":" + String(obstacle[0].r);
-        str = str + str01 + str02;
-
-        for (size_t i = 1; i < MAX_OBSTACLE; i++)
+        if((Printer::teleplotEnable == Enable::ENABLE_TRUE))
         {
-            // if (obstacle[i].p.x != 0 || obstacle[i].p.y != 0 || obstacle[i].r != 0)
-            //{
-            String stri1 = String(obstacle[i].p.x) + ":" + String(obstacle[i].p.y);
-            String stri2 = ":" + String(obstacle[i].r);
-            str = str + ";" + stri1 + stri2;
-            //}
+            String str = ">ObsRob:";
+            String str01 = String(obstacle[0].p.x) + ":" + String(obstacle[0].p.y);
+            String str02 = ":" + String(obstacle[0].r);
+            str = str + str01 + str02;
+
+            for (size_t i = 1; i < MAX_OBSTACLE; i++)
+            {
+                // if (obstacle[i].p.x != 0 || obstacle[i].p.y != 0 || obstacle[i].r != 0)
+                //{
+                String stri1 = String(obstacle[i].p.x) + ":" + String(obstacle[i].p.y);
+                String stri2 = ":" + String(obstacle[i].r);
+                str = str + ";" + stri1 + stri2;
+                //}
+            }
+            str = str + "|xy";
+            Printer::println(str);
         }
-        str = str + "|xy";
-        Printer::println(str);
     }
 
     void PrintAdversaryList()
